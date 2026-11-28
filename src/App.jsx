@@ -195,6 +195,9 @@ function App() {
   // Show only downloaded wallpapers toggle
   const [showOnlyDownloaded, setShowOnlyDownloaded] = useState(false);
   const [pageBeforeShowingDownloaded, setPageBeforeShowingDownloaded] = useState(1);
+  // Selection that existed before Downloaded opened. Leaving the view restores
+  // it, the same way Favorites does, so Back keeps those checks.
+  const selectionBeforeDownloadedRef = useRef(null);
   const [downloadedViewWallpapers, setDownloadedViewWallpapers] = useLocalStorage(STORAGE_KEYS.DOWNLOADED_DATA, []);
   
   // Settings modal state
@@ -292,9 +295,10 @@ function App() {
   }), [filters.includeNsfw]);
 
   // Leave Favorites, Selected, and Downloads and show this search.
-  // The saved Favorites selection is dropped, because this is a new search.
+  // The saved Favorites and Downloaded selections are dropped, because this is a new search.
   const showSearchResults = useCallback((nextFilters, { recordHistory = false } = {}) => {
     selectionBeforeFavoritesRef.current = null;
+    selectionBeforeDownloadedRef.current = null;
     setShowOnlyFavorites(false);
     setShowOnlySelected(false);
     setShowOnlyDownloaded(false);
@@ -772,19 +776,32 @@ function App() {
     );
   }, [freshSearch, showSearchResults]);
   
-  // Ref to track if we need to reopen preview after page change
+  // Ref to track if we need to reopen preview after page change.
+  // The list shown when the turn started, and whether that request began,
+  // so the lock is not released on the render before loading starts.
   const shouldReopenPreviewRef = useRef(null); // 'next' or 'prev' or null
+  const previewTurnListRef = useRef(null);
+  const previewTurnSawLoadingRef = useRef(false);
 
-  // Effect to reopen preview after page change
+  // Open the first or last wallpaper only after the turned page's list arrives.
   useEffect(() => {
-    if (shouldReopenPreviewRef.current && wallpapers.length > 0 && !isLoading) {
-      if (shouldReopenPreviewRef.current === 'next') {
-        setPreviewWallpaper(wallpapers[0]);
-      } else if (shouldReopenPreviewRef.current === 'prev') {
-        setPreviewWallpaper(wallpapers[wallpapers.length - 1]);
-      }
-      shouldReopenPreviewRef.current = null;
+    const direction = shouldReopenPreviewRef.current;
+    if (!direction) return;
+
+    if (isLoading) {
+      previewTurnSawLoadingRef.current = true;
+      return;
     }
+
+    const listArrived = wallpapers !== previewTurnListRef.current;
+    if (!previewTurnSawLoadingRef.current && !listArrived) return;
+
+    if (listArrived && wallpapers.length > 0) {
+      setPreviewWallpaper(direction === 'next' ? wallpapers[0] : wallpapers[wallpapers.length - 1]);
+    }
+    shouldReopenPreviewRef.current = null;
+    previewTurnListRef.current = null;
+    previewTurnSawLoadingRef.current = false;
   }, [wallpapers, isLoading]);
 
   // Favorites, Selected, and Downloads are one list. Preview next and
@@ -801,6 +818,9 @@ function App() {
   );
 
   const handlePreviewNext = useCallback(() => {
+    // The picture stays on the old page until its replacement arrives. Another
+    // Next in that gap would turn the page again.
+    if (shouldReopenPreviewRef.current) return;
     const list = libraryPreview ? displayedWallpapers : wallpapers;
     const currentIndex = list.findIndex(w => w.id === previewWallpaper?.id);
     if (currentIndex >= 0 && currentIndex < list.length - 1) {
@@ -809,11 +829,14 @@ function App() {
     }
     if (!libraryPreview && currentIndex === list.length - 1 && canGoNext) {
       shouldReopenPreviewRef.current = 'next';
+      previewTurnListRef.current = list;
+      previewTurnSawLoadingRef.current = false;
       goToNextPage();
     }
   }, [libraryPreview, displayedWallpapers, wallpapers, previewWallpaper, canGoNext, goToNextPage]);
   
   const handlePreviewPrevious = useCallback(() => {
+    if (shouldReopenPreviewRef.current) return;
     const list = libraryPreview ? displayedWallpapers : wallpapers;
     const currentIndex = list.findIndex(w => w.id === previewWallpaper?.id);
     if (currentIndex > 0) {
@@ -822,17 +845,22 @@ function App() {
     }
     if (!libraryPreview && currentIndex === 0 && canGoPrevious) {
       shouldReopenPreviewRef.current = 'prev';
+      previewTurnListRef.current = list;
+      previewTurnSawLoadingRef.current = false;
       goToPreviousPage();
     }
   }, [libraryPreview, displayedWallpapers, wallpapers, previewWallpaper, canGoPrevious, goToPreviousPage]);
 
-  // Wallhaven returns 24 per page. Keep the counter on the page that actually
-  // owns the list currently on screen while the next page is still loading.
+  // Wallhaven returns 24 per page. The page number in the counter follows the
+  // list on screen. A page click updates `page` before that list arrives.
   const WALLHAVEN_PAGE_SIZE = 24;
-  const loadedResultsPageRef = useRef(page);
+  const [visibleResultsPage, setVisibleResultsPage] = useState(page);
+  const visibleWallpapersRef = useRef(wallpapers);
   useEffect(() => {
-    if (!isLoading) loadedResultsPageRef.current = page;
-  }, [isLoading, page]);
+    if (visibleWallpapersRef.current === wallpapers) return;
+    visibleWallpapersRef.current = wallpapers;
+    setVisibleResultsPage(page);
+  }, [wallpapers, page]);
 
   const previewPosition = useMemo(() => {
     if (!previewWallpaper) return null;
@@ -844,8 +872,7 @@ function App() {
     }
 
     if (previewIndex < 0 || typeof totalResults !== 'number' || totalResults < 1) return null;
-    const resultsPage = isLoading ? loadedResultsPageRef.current : page;
-    const current = Math.min((resultsPage - 1) * WALLHAVEN_PAGE_SIZE + previewIndex + 1, totalResults);
+    const current = Math.min((visibleResultsPage - 1) * WALLHAVEN_PAGE_SIZE + previewIndex + 1, totalResults);
     return { current, total: totalResults };
   }, [
     previewWallpaper,
@@ -855,8 +882,7 @@ function App() {
     displayedWallpapers,
     previewIndex,
     totalResults,
-    isLoading,
-    page,
+    visibleResultsPage,
   ]);
 
   // While preview is open, prefetch the next full image within the current page
@@ -970,36 +996,53 @@ function App() {
     }
   }, [showOnlyFavorites, favorites, pageBeforeShowingFavorites, goToPage, restoreSelectionAfterFavorites]);
 
+  const restoreSelectionAfterDownloaded = useCallback(() => {
+    const saved = selectionBeforeDownloadedRef.current;
+    selectionBeforeDownloadedRef.current = null;
+    if (!saved) return;
+    setSelectedIds(new Set(saved.ids));
+    setSelectedWallpapers(new Map(saved.wallpapers));
+  }, []);
+
   // Toggle showing only downloaded wallpapers
   const toggleShowOnlyDownloaded = useCallback(() => {
-    setShowOnlyDownloaded(prev => {
-      if (!prev) {
-        // Entering downloaded mode: save current page and exit other modes
-        setPageBeforeShowingDownloaded(page);
-        setShowOnlySelected(false);
-        setShowOnlyFavorites(false);
-      } else {
-        // Exiting downloaded mode: clear selections made in downloaded view and return to saved page
-        setSelectedIds(new Set());
-        setSelectedWallpapers(new Map());
-        goToPage(pageBeforeShowingDownloaded);
-      }
-      return !prev;
-    });
-  }, [page, pageBeforeShowingDownloaded, goToPage]);
+    if (showOnlyDownloaded) {
+      // Return to the selection from before this visit, then the saved page.
+      restoreSelectionAfterDownloaded();
+      setShowOnlyDownloaded(false);
+      goToPage(pageBeforeShowingDownloaded);
+      return;
+    }
+    // Entering downloaded mode: remember the search selection and the page.
+    selectionBeforeDownloadedRef.current = {
+      ids: new Set(selectedIds),
+      wallpapers: new Map(selectedWallpapers),
+    };
+    setPageBeforeShowingDownloaded(page);
+    setShowOnlySelected(false);
+    setShowOnlyFavorites(false);
+    setShowOnlyDownloaded(true);
+  }, [showOnlyDownloaded, page, pageBeforeShowingDownloaded, goToPage, selectedIds, selectedWallpapers, restoreSelectionAfterDownloaded]);
 
   // Auto-exit downloaded view if no downloaded items remain
   useEffect(() => {
     if (showOnlyDownloaded && downloadedIds.length === 0) {
-      setSelectedIds(new Set());
-      setSelectedWallpapers(new Map());
+      restoreSelectionAfterDownloaded();
       setShowOnlyDownloaded(false);
       goToPage(pageBeforeShowingDownloaded);
     }
-  }, [showOnlyDownloaded, downloadedIds, pageBeforeShowingDownloaded, goToPage]);
+  }, [showOnlyDownloaded, downloadedIds, pageBeforeShowingDownloaded, goToPage, restoreSelectionAfterDownloaded]);
   
-  const effectiveCurrentPage = (showOnlyFavorites || showOnlyDownloaded) ? 1 : page;
-  const effectiveTotalPages = (showOnlyFavorites || showOnlyDownloaded) ? 1 : totalPages;
+  // Favorites, Selected, and Downloaded are each one list. Page counts follow
+  // that list, so a search page behind them cannot show through.
+  const effectiveCurrentPage = libraryPreview ? 1 : page;
+  const effectiveTotalPages = libraryPreview ? 1 : totalPages;
+  const paginationTotalResults = libraryPreview ? displayedWallpapers.length : totalResults;
+  const showResultsBar = wallpapers.length > 0
+    || libraryPreview
+    || favorites.length > 0
+    || downloadedIds.length > 0
+    || selectedCount > 0;
 
   return (
     <div className="app-root">
@@ -1074,7 +1117,7 @@ function App() {
         <PaginationBar
           currentPage={effectiveCurrentPage}
           totalPages={effectiveTotalPages}
-          totalResults={showOnlyFavorites ? favorites.length : showOnlyDownloaded ? displayedWallpapers.length : totalResults}
+          totalResults={paginationTotalResults}
           onPageChange={goToPage}
           onPrevious={goToPreviousPage}
           onNext={goToNextPage}
@@ -1084,7 +1127,7 @@ function App() {
         />
 
         <section className="grid-section">
-          {(wallpapers.length > 0 || showOnlyFavorites || showOnlySelected) && (
+          {showResultsBar && (
             <div className="results-bar">
               <div className="results-info">
                 <span className="results-count">
@@ -1143,7 +1186,7 @@ function App() {
                     type="button"
                     className="secondary-button select-button"
                     onClick={selectAllVisible}
-                    disabled={!wallpapers.length}
+                    disabled={((showOnlyFavorites || showOnlyDownloaded) ? displayedWallpapers : wallpapers).length === 0}
                     aria-label="Select all visible wallpapers on current page"
                     title="Select all visible wallpapers"
                   >
@@ -1232,11 +1275,11 @@ function App() {
             loadFailedMessage={searchFailure}
           />
 
-          {wallpapers.length > 0 && (
+          {(wallpapers.length > 0 || (libraryPreview && displayedWallpapers.length > 0)) && (
             <PaginationBar
               currentPage={effectiveCurrentPage}
               totalPages={effectiveTotalPages}
-              totalResults={totalResults}
+              totalResults={paginationTotalResults}
               onPageChange={goToPage}
               onNext={goToNextPage}
               onPrevious={goToPreviousPage}

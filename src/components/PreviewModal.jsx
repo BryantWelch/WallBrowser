@@ -678,6 +678,7 @@ export function PreviewModal({
               type="button"
               className="preview-nav preview-nav-left"
               onClick={onPrevious}
+              disabled={isLoadingPage}
               aria-label="Previous wallpaper"
             >
               <svg className="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -851,6 +852,7 @@ export function PreviewModal({
               type="button"
               className="preview-nav preview-nav-right"
               onClick={onNext}
+              disabled={isLoadingPage}
               aria-label="Next wallpaper"
             >
               <svg className="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
