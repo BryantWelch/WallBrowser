@@ -21,6 +21,15 @@ A modern wallpaper browser for Wallhaven. Built with React, featuring advanced s
 - **Smart Caching** - 5-minute API cache with auto-retry on failures
 - **Responsive Design** - Works beautifully on desktop, tablet, and mobile
 
+## 💡 Usage Tips
+
+- **Random Search** - Choose **Random** in the Sort dropdown for instant surprise wallpapers
+- **Cross-Page Selection** - Select wallpapers on multiple pages, click "Show selected →" to review all at once
+- **Bulk Download** - Select wallpapers → "Download selected" → Get a ZIP with all images
+- **Keyboard Navigation** - Use arrow keys in preview modal, Ctrl+A to select all visible
+- **Favorites** - Save wallpapers with ♥ for quick access later (stored locally)
+- **Search Similar** - Click "🔍 Similar" on any wallpaper to find visually similar ones
+
 ## ⚙️ API Key Setup (Optional)
 
 Adding your own API key unlocks NSFW/Sketchy content and higher rate limits:
@@ -30,15 +39,6 @@ Adding your own API key unlocks NSFW/Sketchy content and higher rate limits:
 3. Paste it into the modal and click **Save Key**
 
 Your API key is stored locally in your browser (localStorage) and never sent anywhere except Wallhaven.
-
-## 💡 Usage Tips
-
-- **Random Search** - Choose **Random** in the Sort dropdown for instant surprise wallpapers
-- **Cross-Page Selection** - Select wallpapers on multiple pages, click "Show selected →" to review all at once
-- **Bulk Download** - Select wallpapers → "Download selected" → Get a ZIP with all images
-- **Keyboard Navigation** - Use arrow keys in preview modal, Ctrl+A to select all visible
-- **Favorites** - Save wallpapers with ♥ for quick access later (stored locally)
-- **Search Similar** - Click "🔍 Similar" on any wallpaper to find visually similar ones
 
 ## Tech Stack
 
