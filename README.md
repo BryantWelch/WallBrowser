@@ -5,7 +5,7 @@
 </p>
 
 
-A modern wallpaper browser for Wallhaven. Built with React, featuring advanced search, bulk downloads, and a beautiful interface.
+A wallpaper browser for Wallhaven. Search by keyword, resolution, aspect ratio, and color, preview full screen, save favorites, and download a selection as a ZIP. No account required.
 
 ## ✨ Key Features
 
