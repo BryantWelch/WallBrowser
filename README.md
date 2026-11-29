@@ -32,7 +32,7 @@ A modern wallpaper browser for Wallhaven. Built with React, featuring advanced s
 
 ```bash
 # Clone the repository
-git clone <repository-url>
+git clone https://github.com/BryantWelch/WallBrowser.git
 cd WallBrowser
 
 # Install dependencies
