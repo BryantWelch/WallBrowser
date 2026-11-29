@@ -1067,17 +1067,26 @@ function App() {
         <div className="app-header-content">
           <div className="app-header-left">
             <div className="header-title-row">
-              <svg className="app-logo" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+              <svg className="app-logo" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                 <defs>
-                  <linearGradient id="logo-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" style={{ stopColor: '#2563eb', stopOpacity: 1 }} />
-                    <stop offset="100%" style={{ stopColor: '#7c3aed', stopOpacity: 1 }} />
+                  <linearGradient id="logo-sky" x1="0" y1="0" x2="0" y2="100" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stopColor="#4c1d95" />
+                    <stop offset="38%" stopColor="#7c3aed" />
+                    <stop offset="70%" stopColor="#2563eb" />
+                    <stop offset="100%" stopColor="#93c5fd" />
                   </linearGradient>
+                  <clipPath id="logo-icon">
+                    <rect width="100" height="100" rx="22" />
+                  </clipPath>
                 </defs>
-                <rect width="100" height="100" rx="20" fill="url(#logo-grad)" />
-                <rect x="20" y="30" width="25" height="40" rx="3" fill="white" opacity="0.9" />
-                <rect x="50" y="20" width="30" height="50" rx="3" fill="white" opacity="1" />
-                <rect x="20" y="75" width="60" height="5" rx="2" fill="white" opacity="0.7" />
+                <g clipPath="url(#logo-icon)">
+                  <rect width="100" height="76" fill="url(#logo-sky)" />
+                  <circle cx="68" cy="58" r="14" fill="#f8fafc" />
+                  <polygon points="-2,74 20,64 42,72 64,56 84,66 102,58 102,80 76,72 50,82 24,74 -2,84" fill="#93c5fd" />
+                  <polygon points="-2,82 24,72 50,80 76,70 102,78 102,92 78,82 56,90 36,78 18,86 -2,94" fill="#2563eb" />
+                  <polygon points="-2,92 18,84 36,76 56,88 78,80 102,90 102,94 68,99 34,93 -2,97" fill="#5b21b6" />
+                  <polygon points="-8,96 34,92 68,98 108,93 108,112 -8,112" fill="#1e1b4b" />
+                </g>
               </svg>
               <div className="header-title-copy">
                 <h1>WallBrowser</h1>
