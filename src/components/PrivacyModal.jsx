@@ -36,7 +36,7 @@ export function PrivacyModal({ isOpen, onClose }) {
         <div className="settings-content">
           <div className="settings-section">
             <p style={{ fontSize: '0.95rem', lineHeight: '1.7', marginBottom: '1.5rem' }}>
-              <strong>Last updated:</strong> November 27, 2026
+              <strong>Last updated:</strong> November 28, 2026
             </p>
             
             <h3>Data Storage</h3>
@@ -49,6 +49,7 @@ export function PrivacyModal({ isOpen, onClose }) {
               <li><strong>Downloads:</strong> Wallpapers you have downloaded on this device</li>
               <li><strong>Search History:</strong> Recent searches, so you can run them again</li>
               <li><strong>View Preferences:</strong> Your selected view mode</li>
+              <li><strong>Content switch:</strong> Whether Sketchy and NSFW results stay included while an API key is saved</li>
               <li><strong>Catalog Totals:</strong> The header counts, kept so they can show again after a reload</li>
             </ul>
             <p>

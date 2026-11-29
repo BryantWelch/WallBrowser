@@ -72,8 +72,9 @@ export function useWallhavenAPI() {
     }${filters.categories.people ? '1' : '0'}`;
     url.searchParams.set('categories', categoriesString);
 
-    // Purity
-    const purity = filters.includeNsfw ? '111' : '100';
+    // Purity. Sketchy and NSFW require the saved key, so a remembered
+    // switch does not change a public search.
+    const purity = filters.includeNsfw && getStoredApiKey() ? '111' : '100';
     url.searchParams.set('purity', purity);
     url.searchParams.set('page', String(page));
 

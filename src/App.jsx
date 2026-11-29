@@ -16,6 +16,7 @@ import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { useSearchHistory } from './hooks/useSearchHistory';
 import { DEFAULT_FILTERS, STORAGE_KEYS, VIEW_MODES } from './constants';
 import { clearCache } from './utils';
+import { getStoredIncludeNsfw, setStoredIncludeNsfw } from './utils/apiKeyStorage';
 import { prefetchImage, toProxiedFullUrl, toWorkerFullUrl, downloadWallpaperBlob, createWallpapersZip } from './utils/imageUtils';
 import { ToastContainer } from './components/Toast';
 import { useToast } from './context/ToastContext';
@@ -123,8 +124,12 @@ function sameSearchFilters(left, right) {
 
 function App() {
   const { addToast } = useToast();
-  // Always start with default filters - no persistence
-  const [filters, setFilters] = useState(DEFAULT_FILTERS);
+  // Search filters start fresh. The content switch stays only while a saved
+  // API key is present, and only until the user unchecks it or clears the key.
+  const [filters, setFilters] = useState(() => ({
+    ...DEFAULT_FILTERS,
+    includeNsfw: getStoredIncludeNsfw(),
+  }));
   const [desktopViewMode, setDesktopViewMode] = useLocalStorage(STORAGE_KEYS.VIEW_MODE, VIEW_MODES.COMFORTABLE);
   const [mobileViewMode, setMobileViewMode] = useLocalStorage(STORAGE_KEYS.VIEW_MODE_MOBILE, VIEW_MODES.CINEMATIC);
   const portraitPhone = usePortraitPhone();
@@ -234,7 +239,9 @@ function App() {
   }, [apiTotalPages, setTotalPages]);
 
   const isDefaultFilters = useMemo(() => {
-    return JSON.stringify(filters) === JSON.stringify(DEFAULT_FILTERS);
+    const { includeNsfw: _current, ...current } = filters;
+    const { includeNsfw: _defaults, ...defaults } = DEFAULT_FILTERS;
+    return JSON.stringify(current) === JSON.stringify(defaults);
   }, [filters]);
   
   // Filters last sent to Wallhaven. Fetch pulses only when the form would
@@ -265,10 +272,14 @@ function App() {
 
   // Handle filter changes (no auto-fetch, just update state)
   const handleFilterChange = useCallback((key, value) => {
-    setFilters(prev => ({
-      ...prev,
-      [key]: typeof value === 'function' ? value(prev[key]) : value
-    }));
+    setFilters(prev => {
+      const nextValue = typeof value === 'function' ? value(prev[key]) : value;
+      if (key === 'includeNsfw') setStoredIncludeNsfw(Boolean(nextValue));
+      return {
+        ...prev,
+        [key]: nextValue,
+      };
+    });
   }, []);
 
   // Handle multiple filter changes at once (no auto-fetch)
@@ -282,7 +293,10 @@ function App() {
   // Clear the form back to defaults without searching. The current page
   // stays put until the user presses Fetch.
   const handleClearFilters = useCallback(() => {
-    setFilters(DEFAULT_FILTERS);
+    setFilters(prev => ({
+      ...DEFAULT_FILTERS,
+      includeNsfw: prev.includeNsfw,
+    }));
   }, []);
 
   // A click on a wallpaper starts a fresh search. The only search filter that
@@ -326,9 +340,12 @@ function App() {
   
   // Handle selecting a search from history
   const handleSelectHistory = useCallback((historyFilters) => {
-    const { seed, ...formFilters } = historyFilters;
+    const { seed, includeNsfw, ...formFilters } = historyFilters;
     clearCache();
-    showSearchResults(formFilters);
+    showSearchResults({
+      ...formFilters,
+      includeNsfw: getStoredIncludeNsfw(),
+    });
   }, [showSearchResults]);
   
   // Initial load - fetch with default filters

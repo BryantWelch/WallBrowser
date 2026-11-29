@@ -1,3 +1,5 @@
+import { STORAGE_KEYS } from '../constants';
+
 // LocalStorage key for storing user's custom API key
 const API_KEY_STORAGE_KEY = 'wallhaven_api_key';
 
@@ -51,4 +53,29 @@ export function hasStoredApiKey() {
  */
 export function getActiveApiKey() {
   return getStoredApiKey() || '';
+}
+
+/**
+ * The Settings content switch. Stays until the user unchecks it.
+ * @returns {boolean}
+ */
+export function getStoredIncludeNsfw() {
+  try {
+    if (!getStoredApiKey()) return false;
+    return localStorage.getItem(STORAGE_KEYS.NSFW) === 'true';
+  } catch (error) {
+    console.error('Failed to read NSFW setting:', error);
+    return false;
+  }
+}
+
+/**
+ * @param {boolean} includeNsfw
+ */
+export function setStoredIncludeNsfw(includeNsfw) {
+  try {
+    localStorage.setItem(STORAGE_KEYS.NSFW, includeNsfw ? 'true' : 'false');
+  } catch (error) {
+    console.error('Failed to store NSFW setting:', error);
+  }
 }

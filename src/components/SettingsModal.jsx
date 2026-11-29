@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { getStoredApiKey, setStoredApiKey, clearStoredApiKey, hasStoredApiKey } from '../utils/apiKeyStorage';
+import { getStoredApiKey, setStoredApiKey, clearStoredApiKey, setStoredIncludeNsfw } from '../utils/apiKeyStorage';
 
 export function SettingsModal({ isOpen, onClose, filters, onFilterChange }) {
   // Prevent body scroll when modal is open
@@ -40,11 +40,9 @@ export function SettingsModal({ isOpen, onClose, filters, onFilterChange }) {
 
   const handleClear = () => {
     clearStoredApiKey();
+    setStoredIncludeNsfw(false);
     setApiKey('');
     setHasCustomKey(false);
-    // Reset NSFW filters since they require API key
-    onFilterChange('includeNsfw', false);
-    // Reload to apply cleared API key
     window.location.reload();
   };
 

@@ -178,6 +178,7 @@ export const DEFAULT_FILTERS = {
 
 export const STORAGE_KEYS = {
   FILTERS: 'wallhaven-filters',
+  NSFW: 'wallhaven-include-nsfw',
   FAVORITES: 'wallhaven-favorites',
   VIEW_MODE: 'wallhaven-view-mode',
   VIEW_MODE_MOBILE: 'wallhaven-view-mode-mobile',
